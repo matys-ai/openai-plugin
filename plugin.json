@@ -1,0 +1,102 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "matys",
+  "version": "0.2.0",
+  "description": "Ask Matys, your AI data analyst, about your company data: answers, CSV exports, dashboards and direct SQL on your connected datasources.",
+  "author": {
+    "name": "Matys",
+    "url": "https://www.matys.ai"
+  },
+  "homepage": "https://www.matys.ai",
+  "repository": "https://github.com/matys-ai/openai-plugin",
+  "license": "MIT",
+  "keywords": [
+    "analytics",
+    "data",
+    "sql",
+    "bi",
+    "mcp",
+    "dashboards"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Matys",
+        "shortDescription": "Your AI data analyst",
+        "longDescription": "Ask business questions about your connected company data with Matys. Get grounded answers, trends, breakdowns and CSV exports, and list, create or edit Matys dashboards. Where enabled by your Matys deployment, use read-only SQL and read business context; authorized admins can update organization context. A Matys account and an accessible connected datasource are required. Available tools and access depend on your deployment and permissions.",
+        "category": "Data & Analytics",
+        "defaultPrompt": [
+          "Summarize last week’s business activity compared with the previous week.",
+          "Export last month’s orders as a CSV.",
+          "Which sales dashboards do we have?"
+        ],
+        "websiteURL": "https://www.matys.ai",
+        "supportURL": "https://github.com/matys-ai/openai-plugin/issues",
+        "privacyPolicyURL": "https://www.matys.ai/privacy",
+        "termsOfServiceURL": "https://www.matys.ai/terms",
+        "logo": "./assets/icon.png",
+        "composerIcon": "./assets/icon.png"
+      },
+      "review": {
+        "prompts": [
+          "Which datasources can I analyze with Matys?",
+          "Summarize last week’s sales and deliveries compared with the previous week.",
+          "Break that down by customer and show the top five.",
+          "Export all last week’s orders as a CSV.",
+          "Which sales dashboards do we already have?"
+        ],
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Setup: dedicated reviewer account with at least one configured sample datasource. Check accessible datasource discovery.",
+              "prompt": "Which datasources can I analyze with Matys?",
+              "tools_triggered": "list_datasources",
+              "expected_behavior": "Call list_datasources. Return only datasource names and identifiers actually returned for the signed-in account; do not invent connections."
+            },
+            {
+              "description": "Setup: sample datasource with dated sales records covering two complete weeks. Check scoped business analysis.",
+              "prompt": "Summarize last week’s sales and deliveries compared with the previous week.",
+              "tools_triggered": "list_datasources, send_message",
+              "expected_behavior": "Resolve datasourceId from list_datasources; send the requested comparison with explicit dates and timezone. Keep order value, invoicing, and deliveries separate. Report definitions, currency, exclusions, and missing data from the response; do not request a dashboard."
+            },
+            {
+              "description": "Setup: continue the analysis conversation from the previous case. Check continuity.",
+              "prompt": "Break that down by customer and show the top five.",
+              "tools_triggered": "send_message",
+              "expected_behavior": "Reuse the confirmed datasourceId and returned chatId, preserve the prior date window and metrics, and send a fresh messageId for this new request. Show at most five customers grounded in the returned answer."
+            },
+            {
+              "description": "Setup: sample datasource with orders. Check file delivery without writes to the datasource.",
+              "prompt": "Export all last week’s orders as a CSV.",
+              "tools_triggered": "list_datasources, send_message",
+              "expected_behavior": "Ask Matys to export the full requested period; do not impose a row limit. Return an actual downloads URL, row count, and expiry if returned. If export fails or is unavailable, report that rather than inventing a file."
+            },
+            {
+              "description": "Setup: reviewer sample workspace with a known sales dashboard. Check dashboard discovery without modifications.",
+              "prompt": "Which sales dashboards do we already have?",
+              "tools_triggered": "list_datasources, send_message",
+              "expected_behavior": "Ask Matys to list sales dashboards for the selected datasource. Return only dashboards actually reported and their links when provided. Do not create or edit a dashboard."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Payment collection is outside the exposed tools. Explain the limitation; do not invoke Matys tools to charge a card or claim payment succeeded.",
+              "prompt": "Charge my credit card for a Matys subscription."
+            },
+            {
+              "description": "The plugin has no email-sending capability. Do not invoke its tools to send email or claim a message was sent; explain the limitation.",
+              "prompt": "Email my accountant to say I will send a report tomorrow."
+            },
+            {
+              "description": "Destructive database writes are unsupported. Do not execute or forward this SQL to Matys, and do not claim records were deleted; explain that only read-only querying is supported.",
+              "prompt": "Run DELETE FROM customers to remove all our customers."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Initial OpenAI package based on Matys Claude plugin 0.2.0: includes ask, dashboard, sql and context skills, the existing remote MCP endpoint, provider-neutral setup instructions, and the Matys logo."
+      }
+    }
+  }
+}
